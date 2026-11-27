@@ -40,8 +40,9 @@ export function CompliancePanel({ variant }: { variant: QueueVariant }) {
   const passed = checks.filter((c) => c.result === "pass");
   const blocks = issues.filter((c) => c.result === "block").length;
 
-  const summary =
-    blocks > 0
+  const summary = !variant.compliance
+    ? { status: "pending" as const, text: "Verificação pendente" }
+    : blocks > 0
       ? {
           status: "block" as const,
           text: `${blocks === 1 ? "1 ponto impede" : `${blocks} pontos impedem`} a aprovação`,
@@ -61,7 +62,10 @@ export function CompliancePanel({ variant }: { variant: QueueVariant }) {
       </div>
 
       {!variant.compliance && (
-        <p className="mt-3 text-sm text-ink-2">Esta variante ainda não foi verificada.</p>
+        <p className="mt-3 text-sm text-ink-2">
+          Este rascunho ainda não passou pela verificação de publicidade médica. Ele só pode ser
+          aprovado depois de verificado.
+        </p>
       )}
 
       {issues.length > 0 && (

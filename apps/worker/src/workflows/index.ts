@@ -101,3 +101,40 @@ export async function publishWorkflow(
   // Keep the event history small for posts scheduled far ahead.
   return continueAsNew<typeof publishWorkflow>(input, iteration + 50);
 }
+
+const generation = proxyActivities<Activities>({
+  startToCloseTimeout: "10 minutes",
+  retry: {
+    maximumAttempts: 4,
+    initialInterval: "30 seconds",
+    backoffCoefficient: 2,
+    maximumInterval: "10 minutes",
+    nonRetryableErrorTypes: ["GenerationRejected", "GenerationNotConfigured"],
+  },
+});
+const { markGenerationFailed } = proxyActivities<Activities>({
+  startToCloseTimeout: "30 seconds",
+  retry: { maximumAttempts: 10 },
+});
+
+/** Writes three variants for a content item, or marks it failed so it doesn't stay "drafting". */
+export async function generateContentWorkflow(input: {
+  workspaceId: string;
+  contentItemId: string;
+}): Promise<string> {
+  try {
+    const result = await generation.generateContent(input);
+    return result.outcome;
+  } catch (error) {
+    await markGenerationFailed({
+      ...input,
+      reason:
+        error instanceof Error
+          ? error.cause instanceof Error
+            ? error.cause.message
+            : error.message
+          : String(error),
+    });
+    return "failed";
+  }
+}

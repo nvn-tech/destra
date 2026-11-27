@@ -1,4 +1,5 @@
 import { createDb, createVault, parseVaultKey } from "@destra/db";
+import { AnthropicLlm } from "@destra/generation";
 import { LocalMediaStore, type MediaStore, S3MediaStore } from "@destra/media";
 import { GraphClient } from "@destra/meta";
 import { NativeConnection } from "@temporalio/worker";
@@ -33,6 +34,10 @@ const store: MediaStore | null = env.MEDIA_S3_BUCKET
     : null;
 if (!store) console.warn("Media storage not configured: publishing will fail fast.");
 const publishing = meta && store ? { ...meta, store } : null;
+const generation = env.ANTHROPIC_API_KEY
+  ? { llm: new AnthropicLlm({ apiKey: env.ANTHROPIC_API_KEY, model: env.GENERATION_MODEL }) }
+  : null;
+if (!generation) console.warn("ANTHROPIC_API_KEY not set: content generation will fail fast.");
 const connection = await NativeConnection.connect({ address: env.TEMPORAL_ADDRESS });
 const worker = await createWorker({
   connection,
@@ -41,6 +46,7 @@ const worker = await createWorker({
   db: handle.db,
   meta,
   publishing,
+  generation,
 });
 
 try {

@@ -1,5 +1,6 @@
 import { auditLog, type Database } from "@destra/db";
 import { sql } from "drizzle-orm";
+import { createGenerationActivities, type GenerationDeps } from "./generation.js";
 import { createInstagramActivities, type MetaWorkerDeps } from "./instagram.js";
 import { createPublishingActivities, type PublishingDeps } from "./publishing.js";
 
@@ -11,10 +12,12 @@ export function createActivities(
   db: Database,
   meta: MetaWorkerDeps | null = null,
   publishing: PublishingDeps | null = null,
+  generation: GenerationDeps | null = null,
 ) {
   return {
     ...createInstagramActivities(db, meta),
     ...createPublishingActivities(db, publishing),
+    ...createGenerationActivities(db, generation),
 
     /** Confirms the worker can reach the database. */
     async checkDatabase(): Promise<{ ok: boolean; at: string }> {

@@ -70,7 +70,7 @@ const STATUS: Record<Status, { label: string; className: string; icon: ReactNode
     icon: <OctagonX aria-hidden className="size-3.5 text-block-icon" />,
   },
   pending: {
-    label: "Verificando",
+    label: "Não verificado",
     className: "bg-subtle text-ink-2 border-line",
     icon: <CircleAlert aria-hidden className="size-3.5" />,
   },

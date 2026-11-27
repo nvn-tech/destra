@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Quote } from "lucide-react";
+import { ChevronLeft, ChevronRight, NotebookPen, Quote } from "lucide-react";
 import { useState } from "react";
 import type { ProfessionalProfile, QueueVariant } from "@/lib/api";
 import { signatureLine, wordCount } from "@/lib/format";
@@ -83,6 +83,28 @@ export function VariantPreview({
           )}
         </div>
       </Card>
+
+      {((body.polishNotes?.length ?? 0) > 0 || (body.originality?.flags.length ?? 0) > 0) && (
+        <Card className="p-5">
+          <h3 className="flex items-center gap-1.5 text-base font-semibold">
+            <NotebookPen aria-hidden className="size-4 text-ink-2" />
+            Notas do rascunho
+          </h3>
+          <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-ink-2">
+            {body.polishNotes?.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+            {body.originality?.flags.flatMap((flag) =>
+              flag.phrases.map((phrase) => (
+                <li key={`${flag.againstId}-${phrase}`}>
+                  Trecho parecido com outro post:{" "}
+                  <span className="italic text-ink">“{phrase}”</span>
+                </li>
+              )),
+            )}
+          </ul>
+        </Card>
+      )}
 
       {body.claims && body.claims.length > 0 && (
         <Card className="p-5">

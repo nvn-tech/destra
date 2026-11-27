@@ -1,6 +1,6 @@
 # Destra — handoff for the next agent
 
-Last updated: 2026-11-05. Read this first, then `CLAUDE.md` (working rules) and the ADRs in `docs/adr/`.
+Last updated: 2026-11-27. Read this first, then `CLAUDE.md` (working rules) and the ADRs in `docs/adr/`.
 
 ## 1. What Destra is
 
@@ -25,26 +25,26 @@ All UI text is **Brazilian Portuguese**. Code, comments and docs are English.
 
 ## 2. Current state (what works)
 
-| Area                                                                                           | Status                                                   | Where                                                                                  |
-| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Monorepo, CI                                                                                   | Done                                                     | root, `.github/workflows/ci.yml`                                                       |
-| Database: corpus + tenant zone with forced RLS, audit log                                      | Done                                                     | `packages/db`                                                                          |
-| Auth (Better Auth, email/password, Google optional)                                            | Done                                                     | `apps/api/src/auth.ts`                                                                 |
-| Workspaces, roles, professional profile (CRM/UF/RQE)                                           | Done                                                     | `apps/api/src/routes/workspaces.ts`                                                    |
-| Review queue: variants, compliance checks, approve with attestation, reject                    | Done (API + panel)                                       | `routes/review.ts`, `apps/panel/app/w/[workspaceId]/revisao`                           |
-| Kill switch (pause all publishing)                                                             | Done                                                     | `PUT /publishing`, top bar in panel                                                    |
-| Instagram connection (Facebook Login), encrypted tokens, Meta callbacks                        | Done, **tested only against a fake Graph API**           | `routes/instagram.ts`, `packages/meta`                                                 |
-| Import of own posts and insights; reference profiles via Business Discovery                    | Done, fake-tested                                        | `apps/worker/src/activities/instagram.ts`, `routes/references.ts`                      |
-| Publishing: slide rendering, media storage, schedule, publish workflow that never double-posts | Done, fake-tested                                        | `packages/media`, `apps/worker/src/activities/publishing.ts`, `routes/publications.ts` |
-| Landing page (honest claims, legal-entity placeholders)                                        | Done                                                     | `apps/panel/app/page.tsx`                                                              |
-| **Generation engine** (style profiles, AI drafts)                                              | **Not started.** The queue is filled by dev seed data.   | —                                                                                      |
-| **Compliance engine** (real rule evaluation, LLM judges)                                       | **Not started.** Checks are seeded as a draft rule pack. | `packages/db/src/seed.ts`                                                              |
-| Calendar, inspiration, voice, results, rules screens                                           | Not started ("Em breve" in the sidebar)                  | —                                                                                      |
-| Billing, onboarding steps 2–5, invitations                                                     | Not started                                              | —                                                                                      |
+| Area                                                                                           | Status                                                   | Where                                                                                      |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Monorepo, CI                                                                                   | Done                                                     | root, `.github/workflows/ci.yml`                                                           |
+| Database: corpus + tenant zone with forced RLS, audit log                                      | Done                                                     | `packages/db`                                                                              |
+| Auth (Better Auth, email/password, Google optional)                                            | Done                                                     | `apps/api/src/auth.ts`                                                                     |
+| Workspaces, roles, professional profile (CRM/UF/RQE)                                           | Done                                                     | `apps/api/src/routes/workspaces.ts`                                                        |
+| Review queue: variants, compliance checks, approve with attestation, reject                    | Done (API + panel)                                       | `routes/review.ts`, `apps/panel/app/w/[workspaceId]/revisao`                               |
+| Kill switch (pause all publishing)                                                             | Done                                                     | `PUT /publishing`, top bar in panel                                                        |
+| Instagram connection (Facebook Login), encrypted tokens, Meta callbacks                        | Done, **tested only against a fake Graph API**           | `routes/instagram.ts`, `packages/meta`                                                     |
+| Import of own posts and insights; reference profiles via Business Discovery                    | Done, fake-tested                                        | `apps/worker/src/activities/instagram.ts`, `routes/references.ts`                          |
+| Publishing: slide rendering, media storage, schedule, publish workflow that never double-posts | Done, fake-tested                                        | `packages/media`, `apps/worker/src/activities/publishing.ts`, `routes/publications.ts`     |
+| Landing page (honest claims, legal-entity placeholders)                                        | Done                                                     | `apps/panel/app/page.tsx`                                                                  |
+| **Generation engine v1** (style profiles, three AI drafts per topic)                           | Done, tested with `FakeLlm` only (ADR 0007)              | `packages/generation`, `apps/worker/src/activities/generation.ts`, `routes/generations.ts` |
+| **Compliance engine** (real rule evaluation, LLM judges)                                       | **Not started.** Checks are seeded as a draft rule pack. | `packages/db/src/seed.ts`                                                                  |
+| Calendar, inspiration, voice, results, rules screens                                           | Not started ("Em breve" in the sidebar)                  | —                                                                                          |
+| Billing, onboarding steps 2–5, invitations                                                     | Not started                                              | —                                                                                          |
 
 ### History
 
-All work is on `main`. There are no open PRs or feature branches.
+PRs 1–4 are on `main`. Generation engine v1 is on branch `claude/focused-mccarthy-l80gw5` (not merged yet).
 
 | PR                | Content                                                                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -66,18 +66,20 @@ apps/panel (Next.js 16, PT-BR) ──HTTP+cookie──► apps/api (Fastify 5, B
      packages/db (Drizzle + Postgres/pgvector, RLS) ◄┤
      packages/meta (Graph API client, OAuth, FakeGraph)
      packages/media (slide renderer satori+resvg, S3/local store)
+     packages/generation (style profiles, prompts, Claude client, drafts)
      packages/shared (env loader, domain constants, signatureLine)
 ```
 
-| Package           | Responsibility                                                                        | Key files                                                            |
-| ----------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `packages/shared` | Domain constants, `loadEnv`, `signatureLine()` (the mandatory CRM/RQE line)           | `src/identification.ts`                                              |
-| `packages/db`     | Schema, migrations, `withTenant()`, vault, seed, test helpers                         | `src/schema/*`, `drizzle/*.sql`, `src/client.ts`, `src/vault.ts`     |
-| `packages/meta`   | `GraphClient`, OAuth state, signed_request, caption/publish-plan helpers, `FakeGraph` | `src/client.ts`, `src/mapping.ts`, `src/testing/fake-graph.ts`       |
-| `packages/media`  | `renderSlides()` (1080×1350 PNG), `S3MediaStore`, `LocalMediaStore`                   | `src/render.ts`, `src/store.ts`                                      |
-| `apps/api`        | HTTP API, auth, guards, routes, job queue                                             | `src/app.ts`, `src/routes/*`, `src/plugins/tenant.ts`, `src/jobs.ts` |
-| `apps/worker`     | Temporal workflows and activities                                                     | `src/workflows/index.ts`, `src/activities/*`                         |
-| `apps/panel`      | Next.js panel and landing page                                                        | `app/*`, `components/*`, `lib/*`                                     |
+| Package               | Responsibility                                                                                                         | Key files                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `packages/shared`     | Domain constants, `loadEnv`, `signatureLine()` (the mandatory CRM/RQE line)                                            | `src/identification.ts`                                              |
+| `packages/db`         | Schema, migrations, `withTenant()`, vault, seed, test helpers                                                          | `src/schema/*`, `drizzle/*.sql`, `src/client.ts`, `src/vault.ts`     |
+| `packages/meta`       | `GraphClient`, OAuth state, signed_request, caption/publish-plan helpers, `FakeGraph`                                  | `src/client.ts`, `src/mapping.ts`, `src/testing/fake-graph.ts`       |
+| `packages/media`      | `renderSlides()` (1080×1350 PNG), `S3MediaStore`, `LocalMediaStore`                                                    | `src/render.ts`, `src/store.ts`                                      |
+| `packages/generation` | Style profiles and card, prompt layers, `AnthropicLlm`, polish, originality, `generateVariants()`; `FakeLlm` for tests | `src/style.ts`, `src/prompts.ts`, `src/engine.ts`, `src/llm.ts`      |
+| `apps/api`            | HTTP API, auth, guards, routes, job queue                                                                              | `src/app.ts`, `src/routes/*`, `src/plugins/tenant.ts`, `src/jobs.ts` |
+| `apps/worker`         | Temporal workflows and activities                                                                                      | `src/workflows/index.ts`, `src/activities/*`                         |
+| `apps/panel`          | Next.js panel and landing page                                                                                         | `app/*`, `components/*`, `lib/*`                                     |
 
 ### Data model in one paragraph
 
@@ -96,6 +98,7 @@ apps/panel (Next.js 16, PT-BR) ──HTTP+cookie──► apps/api (Fastify 5, B
 - Meta callbacks: `GET /v1/integrations/meta/callback`, `POST /v1/integrations/meta/deauthorize`, `POST /v1/integrations/meta/data-deletion`, `GET /v1/integrations/meta/data-deletion/:code`.
 - References: `GET|POST .../references`, `PATCH|DELETE .../references/:sourceAccountId`.
 - Publications: `GET .../publications`, `PATCH|DELETE .../publications/:id`.
+- Generations: `POST .../generations` (`{topic, format, notes?, personalNote?, inspirationPostIds?}`, editor, 20/day), `GET .../generations` (in progress and failed).
 - Dev media: `GET /v1/media/*` (signed, only when `MEDIA_LOCAL_DIR` is set).
 
 ### Workflows (worker)
@@ -106,6 +109,7 @@ apps/panel (Next.js 16, PT-BR) ──HTTP+cookie──► apps/api (Fastify 5, B
 | `backfillOwnAccountWorkflow`   | `backfill-own-<connectionId>`      | Last 100 own posts, metrics, insights for 30 most recent                                 |
 | `syncReferenceAccountWorkflow` | `sync-reference-<sourceAccountId>` | 30 reference posts via Business Discovery                                                |
 | `publishWorkflow`              | `publish-<publicationId>`          | Sleeps until due (max 6h per sleep), re-reads state, respects the kill switch, publishes |
+| `generateContentWorkflow`      | `generate-<contentItemId>`         | Style target, three drafts, moves the item to review; marks it failed if it gives up     |
 
 All are started from the API with `workflowIdConflictPolicy: "USE_EXISTING"`.
 
@@ -164,6 +168,7 @@ The panel runs on :3000, the API on :4000 and the Temporal UI on :8233.
 3. Without Temporal, run the background work by hand. The scripts read the same env as the worker (see their headers):
    - `node scripts/run-ingest.mjs` imports posts.
    - `node scripts/run-publish.mjs` publishes due posts.
+   - `node scripts/run-generate.mjs` writes drafts for items in `drafting` (needs `ANTHROPIC_API_KEY`; `--fake` gives deterministic drafts at no cost).
 4. Fill a review queue with demo content: `DATABASE_URL=<owner url> pnpm --filter @destra/db seed:dev <workspaceId>`.
 
 ### Checks (all must pass before pushing)
@@ -199,18 +204,20 @@ Each package's tests create their own database (`destra_test_db`, `destra_test_a
 - **Docker Compose** has never been run (no Docker daemon in the sandbox). Its Temporal image is `latest`; pin it.
 - **The landing page** has placeholders that must be replaced before going public: `[Razão social]`, `[CNPJ]` and `[Cidade/UF]`. Plan prices (R$197/R$497) are unconfirmed.
 - The `S3MediaStore` has no integration test against real S3 or MinIO.
+- **The generation prompts have never run against the real Claude API.** Tests use `FakeLlm`. Run `scripts/run-generate.mjs` with a key on a realistic workspace and have a physician read the drafts. Prices in `packages/generation/src/llm.ts` are a static estimate.
+- **Generated drafts can't be approved yet.** They are stored with compliance `pending` until the compliance engine exists (this is intended; see ADR 0007).
 
 ## 7. Suggested next steps (in order)
 
 1. **Real Meta app in development mode:** connect a real account and fix whatever differs from `FakeGraph`. Then prepare App Review: a screencast, the privacy policy URL, and the deauthorize and data-deletion URLs from section 3.
-2. **Compliance engine (design doc §4):** deterministic checks (required fields, lexicons, patterns), claim extraction, LLM judges with rubrics, a fix loop, and a golden-set evaluation in CI. Replace the seeded checks with real `compliance_runs`. The rule pack needs legal sign-off.
+2. **Compliance engine (design doc §4)**, now the blocker for generated drafts: deterministic checks (required fields, lexicons, patterns), claim extraction, LLM judges with rubrics, a fix loop, and a golden-set evaluation in CI. Replace the seeded checks with real `compliance_runs`. The rule pack needs legal sign-off.
 3. **Generation engine (design doc §6):**
    - Enrichment features and embeddings for imported posts.
    - Account and workspace style profiles.
    - A style card.
    - Angles → drafts → polish, 3 variants, and originality checks.
 
-   This fills the review queue for real, replacing `seedDemoReviewQueue`. Use the latest Claude models via the Anthropic SDK, and record cost in `usage_ledger`.
+   **v1 is in (ADR 0007):** code-computed style profiles and style card, angles → 3 drafts, code polish, 5-gram originality, cost in `usage_ledger`. Still missing: LLM enrichment and embeddings for imported posts, the LLM polish pass, cold-start voice recording, learned edit rules, the bandit, ranking reasons, and a golden-set evaluation.
 4. **Editing in the review screen:** apply suggestions, edit text, re-run compliance. The API needs a variant-update endpoint that resets `complianceStatus` to `pending`.
 5. **Onboarding steps 2–5** (connect, interests and references, voice sample, first drafts) and the remaining screens (calendar, results, rules/audit), following `stitch-design-brief.md` and the review in this repo's history.
 6. **Operations:**

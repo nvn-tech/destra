@@ -4,6 +4,7 @@ import { Inbox } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApprovalBar } from "@/components/review/approval-bar";
 import { CompliancePanel } from "@/components/review/compliance-panel";
+import { GenerateForm } from "@/components/review/generate-form";
 import { QueueList } from "@/components/review/queue-list";
 import { VariantPreview } from "@/components/review/variant-preview";
 import { Card, Chip, StatusBadge } from "@/components/ui";
@@ -137,7 +138,9 @@ export default function ReviewQueuePage() {
         ? {
             text: "Esta variante tem um trecho que impede a aprovação. Escolha outra variante ou recuse o post.",
           }
-        : null;
+        : variant?.complianceStatus === "pending"
+          ? { text: "Este rascunho ainda não foi verificado e não pode ser aprovado." }
+          : null;
 
   return (
     <div className="mx-auto max-w-[1440px]">
@@ -148,6 +151,20 @@ export default function ReviewQueuePage() {
           aprovação.
         </p>
       </div>
+
+      {(workspace.role === "owner" || workspace.role === "editor") && (
+        <GenerateForm
+          workspaceId={workspace.id}
+          disabledReason={
+            workspace.professionalProfile
+              ? null
+              : "Complete seu perfil profissional (CRM e RQE) para gerar rascunhos."
+          }
+          onGenerated={() => {
+            load().catch(() => {});
+          }}
+        />
+      )}
 
       {notice && (
         <p
@@ -185,8 +202,10 @@ export default function ReviewQueuePage() {
             <div className="min-w-0 space-y-4">
               <Card className="p-5">
                 <p className="text-xs font-semibold text-ink-2">
-                  {formatLabel(variant.format)} · sugerido para{" "}
-                  {formatSlot(item.suggestedSlot, workspace.timezone)}
+                  {formatLabel(variant.format)} ·{" "}
+                  {item.suggestedSlot
+                    ? `sugerido para ${formatSlot(item.suggestedSlot, workspace.timezone)}`
+                    : "sem horário sugerido"}
                 </p>
                 <h2 className="mt-1 text-xl font-semibold tracking-tight">{item.title}</h2>
                 <div role="tablist" aria-label="Variantes" className="mt-4 flex flex-wrap gap-2">

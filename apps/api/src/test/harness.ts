@@ -27,6 +27,10 @@ export class RecordingJobQueue implements JobQueue {
   async schedulePublication(input: { workspaceId: string; publicationId: string }) {
     this.publications.push(input);
   }
+  generations: { workspaceId: string; contentItemId: string }[] = [];
+  async generateContent(input: { workspaceId: string; contentItemId: string }) {
+    this.generations.push(input);
+  }
   async close() {}
 }
 
