@@ -8,6 +8,8 @@ export interface JobQueue {
   syncReferenceAccount(input: { workspaceId: string; sourceAccountId: string }): Promise<void>;
   /** Starts (or keeps) the workflow that waits for the scheduled time and publishes. */
   schedulePublication(input: { workspaceId: string; publicationId: string }): Promise<void>;
+  /** Writes three drafts for a content item in "drafting". */
+  generateContent(input: { workspaceId: string; contentItemId: string }): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -56,6 +58,16 @@ export class TemporalJobQueue implements JobQueue {
     });
   }
 
+  async generateContent(input: { workspaceId: string; contentItemId: string }) {
+    const client = await this.getClient();
+    await client.workflow.start("generateContentWorkflow", {
+      taskQueue: this.env.TEMPORAL_TASK_QUEUE,
+      workflowId: `generate-${input.contentItemId}`,
+      workflowIdConflictPolicy: "USE_EXISTING",
+      args: [input],
+    });
+  }
+
   async close() {
     if (this.client) await (await this.client).connection.close();
   }
@@ -75,6 +87,9 @@ export class LoggingJobQueue implements JobQueue {
       { input },
       "Temporal not configured: publication will not be published automatically",
     );
+  }
+  async generateContent(input: { workspaceId: string; contentItemId: string }) {
+    this.log.warn({ input }, "Temporal not configured: drafts will not be generated");
   }
   async close() {}
 }

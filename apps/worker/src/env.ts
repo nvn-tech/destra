@@ -25,6 +25,9 @@ export function loadWorkerEnv(source: Record<string, string | undefined> = proce
       MEDIA_LOCAL_DIR: optional,
       MEDIA_PUBLIC_BASE_URL: optional,
       MEDIA_SIGNING_SECRET: optional,
+      // Generation engine (Claude). Off until a key is set.
+      ANTHROPIC_API_KEY: optional,
+      GENERATION_MODEL: z.string().default("claude-opus-5-5"),
     },
     source,
   );

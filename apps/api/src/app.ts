@@ -10,6 +10,7 @@ import type { ApiEnv } from "./env.js";
 import { type JobQueue, LoggingJobQueue, TemporalJobQueue } from "./jobs.js";
 import { registerAuthRoutes } from "./plugins/auth-routes.js";
 import { createGuards, HttpError } from "./plugins/tenant.js";
+import { generationRoutes } from "./routes/generations.js";
 import { healthRoutes } from "./routes/health.js";
 import { instagramRoutes, type MetaDeps } from "./routes/instagram.js";
 import { publicationRoutes } from "./routes/publications.js";
@@ -84,6 +85,7 @@ export async function buildApp({ env, db, logger = true, jobs, graphFetch }: App
     jobs ?? (env.TEMPORAL_ADDRESS ? new TemporalJobQueue(env) : new LoggingJobQueue(app.log));
   app.addHook("onClose", () => jobQueue.close());
   await reviewRoutes(app, db, guards, jobQueue);
+  await generationRoutes(app, db, guards, jobQueue);
   const localMedia =
     env.MEDIA_LOCAL_DIR && env.MEDIA_SIGNING_SECRET
       ? new LocalMediaStore(env.MEDIA_LOCAL_DIR, env.API_PUBLIC_URL, env.MEDIA_SIGNING_SECRET)

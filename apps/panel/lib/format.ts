@@ -39,6 +39,11 @@ const TAG_LABELS: Record<string, string> = {
   "hook:stat": "Estatística",
   "hook:question": "Pergunta",
   "hook:story": "História",
+  "hook:list": "Lista",
+  "hook:statement": "Afirmação",
+  "variant:exploit": "Melhor estratégia",
+  "variant:exploit_alt": "Segunda estratégia",
+  "variant:explore": "Estratégia em teste",
   "cta:save": "CTA: salvar",
   "cta:comment": "CTA: comentar",
 };

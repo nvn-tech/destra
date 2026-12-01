@@ -64,6 +64,13 @@
       "when": 1793837135206,
       "tag": "0008_publication_state",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795786081029,
+      "tag": "0009_content_item_brief",
+      "breakpoints": true
     }
   ]
 }

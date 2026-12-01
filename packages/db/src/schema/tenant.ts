@@ -226,6 +226,8 @@ export const contentItems = pgTable(
     status: contentStatusEnum("status").notNull().default("idea"),
     strategyTags: text("strategy_tags").array().notNull().default([]),
     inspirationPostIds: uuid("inspiration_post_ids").array().notNull().default([]),
+    /** What the doctor asked the generation engine for: { topic, format, notes?, personalNote? }. */
+    brief: jsonb("brief"),
     /** Autopilot may only publish items the doctor approved in advance (CFM Res. 2.454/2026). */
     preApproved: boolean("pre_approved").notNull().default(false),
     suggestedSlot: timestamp("suggested_slot", { withTimezone: true }),

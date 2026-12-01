@@ -49,7 +49,9 @@ export function QueueList({
                   {item.title ?? "Sem título"}
                 </p>
                 <p className="mt-1 text-xs text-ink-2">
-                  Sugerido: {formatSlot(item.suggestedSlot, timeZone)}
+                  {item.suggestedSlot
+                    ? `Sugerido: ${formatSlot(item.suggestedSlot, timeZone)}`
+                    : "Sem horário sugerido"}
                 </p>
               </button>
             </li>

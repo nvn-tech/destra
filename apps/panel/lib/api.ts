@@ -100,6 +100,21 @@ export interface VariantBody {
   slides?: Slide[];
   script?: ScriptBeat[];
   claims?: { text: string; citation?: { label: string; url?: string } }[];
+  /** Generated drafts: the angle, notes from the code polish step and the originality check. */
+  angle?: string;
+  polishNotes?: string[];
+  originality?: {
+    score: number;
+    flags: { againstId: string; overlap: number; phrases: string[] }[];
+  };
+}
+
+export interface GenerationRequest {
+  id: string;
+  title: string | null;
+  status: "drafting" | "failed";
+  brief: { topic: string; format: "carousel" | "reel" } | null;
+  createdAt: string;
 }
 
 export interface QueueVariant {
